@@ -101,25 +101,32 @@ public class MqttService
         {
             ("pit", "Pit Temperature", "°F", "temperature"),
             ("meat1", "Meat 1 Probe", "°F", "temperature"),
-            ("blower", "Blower", "%", ""),
+            ("blower", "Blower", "%", null),
             ("set_temp", "Set Temp", "°F", "temperature")
         };
 
         foreach (var (id, name, unit, deviceClass) in sensors)
         {
             string configTopic = $"homeassistant/sensor/flameboss_{id}/config";
-            var configPayload = new
+            var configPayload = new Dictionary<string, object>
             {
-                name = $"{_config.FriendlyName} {name}",
-                unique_id = $"flameboss_{id}",
-                state_topic = $"homeassistant/sensor/flameboss_{id}/state",
-                unit_of_measurement = unit,
-                device_class = deviceClass,
-                device
+                ["name"] = $"{_config.FriendlyName} {name}",
+                ["unique_id"] = $"flameboss_{id}",
+                ["state_topic"] = $"homeassistant/sensor/flameboss_{id}/state",
+                ["unit_of_measurement"] = unit,
+                ["device"] = device
             };
+            // Home Assistant rejects the whole discovery message for an empty or unknown device_class,
+            // so the key is left out for sensors without one (Blower).
+            if (deviceClass != null)
+            {
+                configPayload["device_class"] = deviceClass;
+            }
+            // Retained so Home Assistant rediscovers the sensors after its own or the broker's restart.
             var applicationMessage = new MqttApplicationMessageBuilder()
                 .WithTopic(configTopic)
                 .WithPayload(JsonSerializer.Serialize(configPayload))
+                .WithRetainFlag()
                 .Build();
             
             await _client.PublishAsync(applicationMessage);

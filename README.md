@@ -169,7 +169,7 @@ At startup the app publishes discovery config to `homeassistant/sensor/flameboss
 | `blower` | `<FRIENDLYNAME> Blower` | % |
 | `set_temp` | `<FRIENDLYNAME> Set Temp` | °F |
 
-Discovery messages aren't retained. If Home Assistant or the broker restarts, restart this app so the sensors get discovered again.
+Discovery messages are retained, so Home Assistant rediscovers the sensors after its own or the broker's restart without restarting this app. The Blower sensor has no `device_class` (Home Assistant rejects an empty one).
 
 ## Cook log (MongoDB)
 
